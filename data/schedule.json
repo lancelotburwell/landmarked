@@ -55,5 +55,6 @@
   {"date":"2026-12-24","ids":["sagrada-familia","one-world-trade-center","landmark-81","etchmiadzin-cathedral","turning-torso"],"clues":[0,0,0,0,0]},
   {"date":"2026-12-25","ids":["notre-dame","shanghai-tower","mexico-city-metropolitan-cathedral","pashupatinath-temple","niteroi-mac"],"clues":[0,0,0,0,0]},
   {"date":"2026-12-26","ids":["mosque-cathedral-of-cordoba","united-states-capitol","elbphilharmonie","lotte-world-tower","jatiya-sangsad"],"clues":[0,0,0,0,0]},
-  {"date":"2026-12-27","ids":["pantheon","jumeirah-burj-al-arab","stirling-castle","jeronimos-monastery","lalibela-st-george"],"clues":[0,0,0,0,0]}
+  {"date":"2026-12-27","ids":["pantheon","jumeirah-burj-al-arab","stirling-castle","jeronimos-monastery","lalibela-st-george"],"clues":[0,0,0,0,0]},
+  {"date":"2026-12-28","ids":["willis-tower","saint-catherine-monastery","atomium","bolshoi-theatre","selimiye-mosque"],"clues":[0,0,0,0,0]}
 ]
