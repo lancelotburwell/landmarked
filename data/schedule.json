@@ -57,5 +57,7 @@
   {"date":"2026-12-26","ids":["mosque-cathedral-of-cordoba","united-states-capitol","elbphilharmonie","lotte-world-tower","jatiya-sangsad"],"clues":[0,0,0,0,0]},
   {"date":"2026-12-27","ids":["pantheon","jumeirah-burj-al-arab","stirling-castle","jeronimos-monastery","lalibela-st-george"],"clues":[0,0,0,0,0]},
   {"date":"2026-12-28","ids":["willis-tower","saint-catherine-monastery","atomium","bolshoi-theatre","selimiye-mosque"],"clues":[0,0,0,0,0]},
-  {"date":"2026-12-29","ids":["ryugyong-hotel","rock-and-roll-hall-of-fame","basilica-of-san-vitale","kailasa-temple-ellora","stockholm-palace"],"clues":[0,0,0,0,0]}
+  {"date":"2026-12-29","ids":["ryugyong-hotel","rock-and-roll-hall-of-fame","basilica-of-san-vitale","kailasa-temple-ellora","stockholm-palace"],"clues":[0,0,0,0,0]},
+  {"date":"2026-12-30","ids":["canterbury-cathedral","topkap-palace","transamerica-pyramid","prambanan-temple","habitat-67"],"clues":[0,0,0,0,1]},
+  {"date":"2026-12-31","ids":["red-fort","sultan-ahmed-mosque","notre-dame-d-amiens","imam-ali-mosque","zeitz-mocaa"],"clues":[0,0,0,0,1]}
 ]
