@@ -62,5 +62,6 @@
   {"date":"2026-12-31","ids":["red-fort","sultan-ahmed-mosque","notre-dame-d-amiens","imam-ali-mosque","zeitz-mocaa"],"clues":[0,0,0,0,1]},
   {"date":"2027-01-01","ids":["schonbrunn-palace","royal-monastery-of-san-lorenzo-de-el-escorial","holyrood-palace","875-north-michigan-avenue","cardboard-cathedral"],"clues":[0,0,0,0,1]},
   {"date":"2027-01-02","ids":["umayyad-mosque","burj-khalifa","paro-taktsang","catherine-palace","mauritshuis"],"clues":[0,0,0,0,0]},
-  {"date":"2027-01-03","ids":["taj-mahal","st-basils","basilica-of-santa-croce","chrysler-building","conwy-castle"],"clues":[0,0,0,0,0]}
+  {"date":"2027-01-03","ids":["taj-mahal","st-basils","basilica-of-santa-croce","chrysler-building","conwy-castle"],"clues":[0,0,0,0,0]},
+  {"date":"2027-01-04","ids":["palace-of-versailles","marina-bay-sands","taipei-101","fallingwater","tomb-of-cyrus-the-great"],"clues":[0,0,0,0,0]}
 ]
