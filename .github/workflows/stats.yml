@@ -1,0 +1,37 @@
+# Reads how the Instagram posts did (scripts/ig-stats.mjs) and commits data/social-stats.json.
+# The nightly "Fill Instagram queue" Action does the same before Claude plans the next reels;
+# this one is for running it by hand. Needs the repo secret CRON_SECRET.
+name: Instagram stats
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fill
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the numbers
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node scripts/ig-stats.mjs
+      - name: Commit
+        run: |
+          if git diff --quiet data/social-stats.json 2>/dev/null && [ -z "$(git ls-files --others data/social-stats.json)" ]; then echo "No change."; exit 0; fi
+          git config user.name "Burwell Projects"
+          git config user.email "burwell.projects@gmail.com"
+          git add data/social-stats.json
+          git commit -m "Instagram stats"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && exit 0; sleep 10; done
+          exit 1

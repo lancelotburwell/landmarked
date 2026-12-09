@@ -45,6 +45,18 @@ jobs:
           git config user.name "Burwell Projects"
           git config user.email "burwell.projects@gmail.com"
 
+      # How the posts did, so Claude can lean into what works (user, 2026-12-10).
+      - name: Instagram stats
+        continue-on-error: true
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          node scripts/ig-stats.mjs
+          if git diff --quiet data/social-stats.json 2>/dev/null && [ -z "$(git ls-files --others data/social-stats.json)" ]; then exit 0; fi
+          git add data/social-stats.json
+          git commit -m "Instagram stats"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && exit 0; sleep 10; done
+
       - name: Claude writes the posts
         id: claude
         continue-on-error: true

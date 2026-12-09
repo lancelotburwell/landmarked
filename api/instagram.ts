@@ -15,6 +15,7 @@
 //   lm:ig:auto       { on, since }             automatic mode: every post from `since` on goes out
 //   lm:ig:held       hash key → { at }        posts kept back (in either mode)
 //   lm:ig:posted     hash key → { state: publishing|posted|error, at, mediaId?, permalink?, container?, error?, tries? }
+//   lm:ig:stats      hash key → { at, likes, comments, views, reach, saved, shares, ... }  how each post did
 //   lm:ig:lock:<key> short lock so two runs never post the same thing twice
 //
 // Two kinds of token work. Apps made since 2026 use "Unified login": a Business Integration
@@ -47,7 +48,7 @@ export interface Cred { token: string; host?: Host }
 const TZ = 'Europe/Zurich';
 const DEFAULT_TIME = '08:00';
 const MAX_TRIES = 3;
-const K = { auth: 'lm:ig:auth', approved: 'lm:ig:approved', posted: 'lm:ig:posted', lock: 'lm:ig:lock:', auto: 'lm:ig:auto', held: 'lm:ig:held' };
+const K = { auth: 'lm:ig:auth', approved: 'lm:ig:approved', posted: 'lm:ig:posted', lock: 'lm:ig:lock:', auto: 'lm:ig:auto', held: 'lm:ig:held', stats: 'lm:ig:stats' };
 
 type Json = Record<string, any>;
 class Fail extends Error { status: number; constructor(msg: string, status = 400) { super(msg); this.status = status; } }
@@ -290,6 +291,47 @@ export async function run(store: IgStore, posts: Post[], now = new Date(), opts:
   return out;
 }
 
+// ---------- how the posts did ----------
+// Read back by the nightly fill Action (scripts/ig-stats.mjs) so Claude can lean into the
+// formats that work (user, 2026-12-10), and shown in the planner's Instagram tab.
+const METRICS = ['views', 'reach', 'saved', 'shares', 'total_interactions'];
+const REEL_METRICS = ['ig_reels_avg_watch_time', 'ig_reels_video_view_total_time'];
+async function metricsOf(mediaId: string, reel: boolean, cred: Cred): Promise<Json> {
+  const want = reel ? [...METRICS, ...REEL_METRICS] : METRICS;
+  const read = (j: Json) => Object.fromEntries((j.data ?? []).map((m: Json) => [m.name, m.values?.[0]?.value ?? m.total_value?.value ?? null]));
+  try { return read(await graph('GET', `/${mediaId}/insights`, { metric: want.join(',') }, cred)); } catch { /* one unsupported metric fails the lot: ask one by one */ }
+  const out: Json = {};
+  for (const m of want) { try { Object.assign(out, read(await graph('GET', `/${mediaId}/insights`, { metric: m }, cred))); } catch (e) { out[`${m}_error`] = (e as Error).message.slice(0, 120); } }
+  return out;
+}
+/** Likes, comments (their text, without names), views, reach, saves and shares of every post from the last `days` days. */
+export async function insights(store: IgStore, posts: Post[], now = new Date(), days = 45): Promise<Json[]> {
+  const auth = parse(await store.get(K.auth)) as Auth | null;
+  if (!auth) throw new Fail('no Instagram account connected');
+  const posted = await hall(store, K.posted);
+  const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+  const byKey = new Map(posts.map((p) => [p.key, p]));
+  const out: Json[] = [];
+  for (const [key, st] of Object.entries(posted)) {
+    if (st?.state !== 'posted' || !st.mediaId || key.slice(0, 10) < from) continue;
+    const p = byKey.get(key);
+    const reel = p?.kind === 'reel';
+    const row: Json = { key, kind: p?.kind ?? null, id: p?.id ?? null, format: p?.format ?? p?.template ?? null, hook: p?.text?.split('\n')[0] ?? null, permalink: st.permalink ?? null, at: new Date().toISOString() };
+    try {
+      const m = await graph('GET', `/${st.mediaId}`, { fields: 'like_count,comments_count,timestamp' }, auth);
+      Object.assign(row, { likes: m.like_count ?? null, comments: m.comments_count ?? null, postedAt: m.timestamp ?? null });
+      Object.assign(row, await metricsOf(st.mediaId, reel, auth));
+      if (m.comments_count) {
+        try { row.commentText = ((await graph('GET', `/${st.mediaId}/comments`, { fields: 'text', limit: '25' }, auth)).data ?? []).map((c: Json) => String(c.text ?? '').slice(0, 200)); }
+        catch (e) { row.commentText_error = (e as Error).message.slice(0, 120); }
+      }
+    } catch (e) { row.error = (e as Error).message.slice(0, 200); }
+    out.push(row);
+    await store.hset(K.stats, { [key]: JSON.stringify(row) });
+  }
+  return out.sort((a, b) => a.key.localeCompare(b.key));
+}
+
 // ---------- HTTP ----------
 const noStore = { 'Cache-Control': 'no-store' };
 const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -323,7 +365,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!key || new URL(request.url).searchParams.get('key') !== key) return Response.json({ error: 'wrong key' }, { status: 403 });
   try {
     const store = redis() as unknown as IgStore;
-    const [auth, approved, posted, posts, held, auto] = await Promise.all([store.get(K.auth).then(parse), hall(store, K.approved), hall(store, K.posted), loadPosts(), hall(store, K.held), readAuto(store)]);
+    const [auth, approved, posted, posts, held, auto, stats] = await Promise.all([store.get(K.auth).then(parse), hall(store, K.approved), hall(store, K.posted), loadPosts(), hall(store, K.held), readAuto(store), hall(store, K.stats)]);
     const today = zurichNow();
     let quota: Json | null = null;
     if (auth) quota = await graph('GET', `/${auth.userId}/content_publishing_limit`, { fields: 'quota_usage,config' }, auth).then((j) => j.data?.[0] ?? null).catch((e) => ({ error: (e as Error).message }));
@@ -331,7 +373,7 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({
       account: auth ? { host: auth.host ?? 'instagram', username: auth.username, savedAt: auth.savedAt, refreshedAt: auth.refreshedAt, expiresAt: auth.expiresAt } : null,
       quota, cron: !!process.env.CRON_SECRET, now: today, auto,
-      posts: posts.filter((p) => p.date >= from).map((p) => ({ ...p, approved: approved[p.key] ?? null, held: held[p.key] ?? null, willPost: willPost(p, approved, held, auto), status: posted[p.key] ?? null })),
+      posts: posts.filter((p) => p.date >= from).map((p) => ({ ...p, approved: approved[p.key] ?? null, held: held[p.key] ?? null, willPost: willPost(p, approved, held, auto), status: posted[p.key] ?? null, stats: stats[p.key] ?? null })),
     }, { headers: noStore });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: e instanceof Fail ? e.status : 500 });
@@ -343,7 +385,7 @@ export async function POST(request: Request): Promise<Response> {
   try { body = await request.json(); } catch { return Response.json({ error: 'bad json' }, { status: 400 }); }
   const cron = process.env.CRON_SECRET && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
   const owner = process.env.STATS_KEY && body?.key === process.env.STATS_KEY;
-  if (!owner && !(cron && body?.action === 'run')) return Response.json({ error: 'wrong key' }, { status: 403 });
+  if (!owner && !(cron && (body?.action === 'run' || body?.action === 'insights'))) return Response.json({ error: 'wrong key' }, { status: 403 });
   const post = body.post ?? body.date; // older planner pages sent { date }
   try {
     const store = redis() as unknown as IgStore;
@@ -354,6 +396,8 @@ export async function POST(request: Request): Promise<Response> {
         // A failure answers 500 so the Action fails and GitHub emails the owner (at most MAX_TRIES times a post).
         return Response.json(r, { status: r.failed.length ? 500 : 200, headers: noStore });
       }
+      case 'insights':
+        return Response.json({ ok: true, posts: await insights(store, await loadPosts()) }, { headers: noStore });
       case 'approve': {
         const k = needPost();
         if (body.approved === false) await store.hdel(K.approved, k);
