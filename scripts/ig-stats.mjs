@@ -29,16 +29,19 @@ if (!process.argv.includes('--summary')) {
 const rows = [...byKey.values()].filter((r) => !r.error);
 const n = (v) => (typeof v === 'number' ? v : 0);
 const score = (r) => n(r.comments) * 5 + n(r.shares) * 4 + n(r.saved) * 3 + n(r.likes); // comments are what the game asks for
-const avg = (xs, f) => (xs.length ? (xs.reduce((s, r) => s + n(f(r)), 0) / xs.length) : 0);
+// null when Instagram gave no number (views, reach, saves and shares need the token's insights permission)
+const avg = (xs, f) => { const v = xs.map(f).filter((x) => typeof x === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const cell = (v, d, w) => (v == null ? '–' : v.toFixed(d)).padStart(w);
+if (rows.length && !rows.some((r) => typeof r.views === 'number')) console.log('\nNo views, reach, saves or shares yet: the Instagram token lacks the insights permission (owner to fix). Judge by likes and comments for now.');
 const groups = {};
 for (const r of rows) (groups[r.kind === 'reel' ? `reel · ${r.format ?? '?'}` : 'carousel'] ??= []).push(r);
 console.log(`\n${rows.length} posts with numbers (${FILE})\n`);
 console.log('format'.padEnd(24), 'posts', '  views', '  reach', ' likes', ' comm.', ' saves', 'shares', ' score');
-for (const [g, xs] of Object.entries(groups).sort((a, b) => avg(b[1], score) - avg(a[1], score)))
-  console.log(g.padEnd(24), String(xs.length).padStart(5), ...[(r) => r.views, (r) => r.reach, (r) => r.likes, (r) => r.comments, (r) => r.saved, (r) => r.shares, score].map((f, i) => avg(xs, f).toFixed(i < 2 ? 0 : 1).padStart(i < 2 ? 7 : 6)));
+for (const [g, xs] of Object.entries(groups).sort((a, b) => (avg(b[1], score) ?? 0) - (avg(a[1], score) ?? 0)))
+  console.log(g.padEnd(24), String(xs.length).padStart(5), ...[(r) => r.views, (r) => r.reach, (r) => r.likes, (r) => r.comments, (r) => r.saved, (r) => r.shares, score].map((f, i) => cell(avg(xs, f), i < 2 ? 0 : 1, i < 2 ? 7 : 6)));
 console.log('\nBest 8 posts (score = 5·comments + 4·shares + 3·saves + likes):');
 for (const r of [...rows].sort((a, b) => score(b) - score(a)).slice(0, 8))
-  console.log(`  ${r.key.padEnd(16)} ${(r.kind === 'reel' ? r.format ?? 'reel' : 'carousel').padEnd(12)} ${String(r.id).padEnd(24)} views ${n(r.views)} · ♥ ${n(r.likes)} · 💬 ${n(r.comments)} · saves ${n(r.saved)} · shares ${n(r.shares)}  "${String(r.hook ?? '').slice(0, 70)}"`);
+  console.log(`  ${r.key.padEnd(16)} ${(r.kind === 'reel' ? r.format ?? 'reel' : 'carousel').padEnd(12)} ${String(r.id ?? '').padEnd(24)} views ${r.views ?? '–'} · ♥ ${n(r.likes)} · 💬 ${n(r.comments)} · saves ${r.saved ?? '–'} · shares ${r.shares ?? '–'}  "${String(r.hook ?? '').slice(0, 70)}"`);
 const talk = rows.filter((r) => r.commentText?.length).slice(-10);
 if (talk.length) {
   console.log('\nRecent comments (what viewers answered):');
