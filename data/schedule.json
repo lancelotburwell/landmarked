@@ -66,5 +66,6 @@
   {"date":"2027-01-04","ids":["palace-of-versailles","marina-bay-sands","taipei-101","fallingwater","tomb-of-cyrus-the-great"],"clues":[0,0,0,0,0]},
   {"date":"2027-01-05","ids":["cologne-cathedral","hagia-sophia","potala-palace","cctv-hq","philadelphia-museum-of-art"],"clues":[0,0,0,0,0]},
   {"date":"2027-01-06","ids":["petronas-towers","cn-tower","sheikh-zayed-mosque","brasilia-cathedral","peace-palace"],"clues":[0,0,0,0,0]},
-  {"date":"2027-01-07","ids":["parthenon","forbidden-city","dancing-house","angkor-wat","museo-nacional-centro-de-arte-reina-sofia"],"clues":[0,0,0,0,0]}
+  {"date":"2027-01-07","ids":["parthenon","forbidden-city","dancing-house","angkor-wat","museo-nacional-centro-de-arte-reina-sofia"],"clues":[0,0,0,0,0]},
+  {"date":"2027-01-08","ids":["st-peter-s-basilica","sydney-opera-house","york-minster","todai-ji-temple","museum-of-fine-arts-boston"],"clues":[0,1,0,0,0]}
 ]
