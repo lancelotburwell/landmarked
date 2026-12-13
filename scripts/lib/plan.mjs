@@ -39,8 +39,13 @@ export const isReel = (p) => p.kind === 'reel';
 // listing it here.
 export const REEL_FORMATS = ['ladder', 'pins', 'emoji', 'stop', 'speed', 'silhouettes', 'wordsearch', 'distance', 'mistake'];
 export const postTime = (p) => p.time ?? '08:00';
-// Every day's Instagram posts, Zurich time (user, 2026-11-25): carousels at 08:00 and 17:00, reels at 12:00 and 20:00.
+// Every day's Instagram posts, Zurich time. Since 2026-12-14 all four are reels (the stats of
+// 13 Nov–12 Dec: about 400 views per reel, 8 per carousel, 98% from non-followers); carousels
+// (2026-11-25 to 12-13) were at 08:00 and 17:00. CAROUSEL_SLOTS lists any slot kept for one.
 export const POST_SLOTS = ['08:00', '12:00', '17:00', '20:00'];
+export const CAROUSEL_SLOTS = [];
+// Reels: no building twice within this many days (was 60 with two reels a day).
+export const REEL_GAP_DAYS = 21;
 export const postKey = (p) => (!isReel(p) && postTime(p) === '08:00' ? p.date : `${p.date}-${postTime(p).replace(':', '')}`);
 
 // data/pins.json: manual decisions the scheduler always respects. One entry per line:

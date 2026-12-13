@@ -453,6 +453,7 @@ const credits = FMT.credits ? FMT.credits() : FMT.ids.filter(() => !['ladder', '
 const caption = [
   FMT.hook, '',
   `${FMT.question} ${square}`.trim(),
+  "Follow for tomorrow's puzzle 🌍",
   'Play at landmarked.land (link in bio)', '',
   '#architecture #geography #dailypuzzle #guessthebuilding',
   ...(credits.length ? ['', ...new Set(credits)] : []),

@@ -1,6 +1,6 @@
 // Fallback filler for the Instagram queue, with no one at the keyboard (user, 2026-11-27: "the
 // same automation as i.smell.music"): for every day from tomorrow through today + 8 it adds
-// whichever of the four posts (carousels 08:00 and 17:00, reels 12:00 and 20:00) is missing
+// whichever of the four posts (all reels since 2026-12-14; CAROUSEL_SLOTS in lib/plan.mjs) is missing
 // from data/social.json. The "Fill Instagram queue" Action runs it every night (started by a
 // Vercel timed job, api/instagram.ts ?fill=1), commits, and starts the two render Actions;
 // api/instagram.ts then posts each one at its time. Posts written by hand are never touched.
@@ -15,9 +15,9 @@
 // Reels: a rotation of game formats that need no hand work (who, pins, stop, distance,
 //   wordsearch), each showing the globe and never the answer, only with buildings played
 //   before the post's date, preferring ones that don't come back as a puzzle within 30 days
-//   and weren't reeled in the last 60.
+//   and weren't reeled in the last REEL_GAP_DAYS.
 import { writeFileSync } from 'node:fs';
-import { root, read, readOr, addDays, dayNum, distanceKm, isReel, postKey, postTime, POST_SLOTS, FROZEN_DAYS } from './lib/plan.mjs';
+import { root, read, readOr, addDays, dayNum, distanceKm, isReel, postKey, postTime, POST_SLOTS, CAROUSEL_SLOTS, REEL_GAP_DAYS, FROZEN_DAYS } from './lib/plan.mjs';
 
 const DRY = process.argv.includes('--dry');
 // Reels only by default: carousels need eyes on the photo, which Claude in the Action has and this
@@ -150,9 +150,11 @@ const GENERIC_REEL = ['One clue is all you get. Think you know where it is?', 'M
 const GENERIC_CAROUSEL = ["One of today's five buildings, up close. Where in the world is it?", "A close-up of one of today's buildings. Could you find it on the globe?"];
 
 // ---------- reel formats ----------
-const FORMATS = ['who', 'pins', 'stop', 'distance', 'wordsearch'];
+// Weighted to what works (stats 13 Nov–12 Dec: stop and distance lead every measure; who, pins and
+// wordsearch trail), with "who" kept now and then for comparison.
+const FORMATS = ['stop', 'distance', 'stop', 'distance', 'stop', 'distance', 'who'];
 const added = [];
-const reeledRecently = (id, date) => social.concat(added).some((p) => isReel(p) && dayNum(date) - dayNum(p.date) < 60 && dayNum(date) - dayNum(p.date) > -10 && (p.ids ?? [p.id]).includes(id));
+const reeledRecently = (id, date) => social.concat(added).some((p) => isReel(p) && dayNum(date) - dayNum(p.date) < REEL_GAP_DAYS && dayNum(date) - dayNum(p.date) > -10 && (p.ids ?? [p.id]).includes(id));
 /** Buildings a reel on `date` may show, best first. */
 function reelPool(date, taken) {
   const played = B.filter((b) => !b.retired && playedBefore(b.id, date) && !taken.has(b.id));
@@ -285,7 +287,7 @@ for (let i = 1; i <= FROZEN_DAYS; i++) {
   for (const time of POST_SLOTS) {
     if (have.has(time)) continue;
     if (date === soon.date && time <= soon.hm) continue; // too close to render in time
-    if (time === '08:00' || time === '17:00') {
+    if (CAROUSEL_SLOTS.includes(time)) {
       if (!CAROUSELS) continue;
       // Carousel: a building of the day, varied rounds, with a photo, not featured in 30 days.
       const cands = day.ids.filter((id) => credits[id] && !taken.has(id) && !featured(id, date));
@@ -306,7 +308,7 @@ for (let i = 1; i <= FROZEN_DAYS; i++) {
       if (post) { added.push(post); taken.add(post.id); } else console.warn(`${date} ${time}: no carousel possible`);
     } else {
       // Reel: rotate the formats by day and slot, so the week varies.
-      const start = (dayNum(date) * 2 + (time === '12:00' ? 0 : 1)) % FORMATS.length;
+      const start = (dayNum(date) * POST_SLOTS.length + POST_SLOTS.indexOf(time)) % FORMATS.length;
       let post = null;
       for (let k = 0; k < FORMATS.length && !post; k++) post = makeReel(date, time, FORMATS[(start + k) % FORMATS.length], taken);
       if (post) added.push(post); else console.warn(`${date} ${time}: no reel possible`);

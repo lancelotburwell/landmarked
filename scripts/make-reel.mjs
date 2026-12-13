@@ -438,6 +438,7 @@ if (tName === 'where') {
 const caption = [
   hook ?? '[HOOK: one surprising fact from the blurb, 10–20 words, no names]', '',
   `${TPL.question} ${square}`.trim(),
+  "Follow for tomorrow's puzzle 🌍",
   'Play at landmarked.land (link in bio)', '',
   '#architecture #geography #dailypuzzle #guessthebuilding',
   ...(credit ? ['', credit] : []),

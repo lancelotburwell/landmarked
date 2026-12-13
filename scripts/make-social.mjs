@@ -165,6 +165,7 @@ for (const p of todo) {
   const text = `${p.line}
 
 Can you find it on the globe? ${TIER_SQUARE[b.tier]}
+Follow for tomorrow's puzzle 🌍
 Play at landmarked.land (link in bio)
 
 #architecture #geography #dailypuzzle #guessthebuilding
