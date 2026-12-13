@@ -1,0 +1,50 @@
+# Replies to Instagram comments (user, 2026-12-13): hints that help people get closer, never the
+# answer. scripts/ig-comments.mjs fetches the unanswered comments through api/instagram.ts;
+# only when there are some does Claude (on the owner's subscription) write the replies by
+# .github/comments-prompt.md, and the script posts them. Started every hour by the Vercel timed
+# jobs (api/instagram.ts); GitHub's own timer below is the backup.
+name: Reply to Instagram comments
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: comments
+  cancel-in-progress: false
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unanswered comments
+        id: fetch
+        run: node scripts/ig-comments.mjs fetch
+
+      - name: Claude writes the replies
+        if: steps.fetch.outputs.count != '0'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: Follow the instructions in .github/comments-prompt.md.
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 60
+            --allowedTools "Bash(node scripts/ig-comments.mjs km:*),Read,Write"
+
+      - name: Post the replies
+        if: steps.fetch.outputs.count != '0'
+        run: node scripts/ig-comments.mjs send

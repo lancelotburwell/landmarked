@@ -17,6 +17,7 @@
 //   lm:ig:posted     hash key → { state: publishing|posted|error, at, mediaId?, permalink?, container?, error?, tries? }
 //   lm:ig:stats      hash key → { at, likes, comments, views, reach, saved, shares, ... }  how each post did
 //   lm:ig:lock:<key> short lock so two runs never post the same thing twice
+//   lm:ig:replied    hash comment id → { at, reply?, skipped? }  comments already answered (or passed over)
 //
 // Two kinds of token work. Apps made since 2026 use "Unified login": a Business Integration
 // System User token (starts EAA, never expires) on graph.facebook.com, generated in the app's
@@ -29,6 +30,10 @@
 //                                              retry { post }, token { token }, disconnect,
 //                                              check { post }: uploads a reel and waits for
 //                                              Instagram to process it, without publishing
+// POST { action: "comments" } / { action: "reply", replies } (CRON_SECRET or the key): the
+//   unanswered comments of the last 10 days, and posting the replies to them; used by the
+//   "Reply to Instagram comments" Action (scripts/ig-comments.mjs). After each post goes out
+//   the account adds a first comment (firstCommentFor) to start the thread.
 // POST /api/instagram { action: "run" } with Authorization: Bearer <CRON_SECRET>, or the key:
 //   posts everything due today (Zurich time) and not posted yet, and refreshes an expiring
 //   token weekly. A reel can take a few minutes to process: it is uploaded in one run and
@@ -48,7 +53,7 @@ export interface Cred { token: string; host?: Host }
 const TZ = 'Europe/Zurich';
 const DEFAULT_TIME = '08:00';
 const MAX_TRIES = 3;
-const K = { auth: 'lm:ig:auth', approved: 'lm:ig:approved', posted: 'lm:ig:posted', lock: 'lm:ig:lock:', auto: 'lm:ig:auto', held: 'lm:ig:held', stats: 'lm:ig:stats' };
+const K = { auth: 'lm:ig:auth', approved: 'lm:ig:approved', posted: 'lm:ig:posted', lock: 'lm:ig:lock:', auto: 'lm:ig:auto', held: 'lm:ig:held', stats: 'lm:ig:stats', replied: 'lm:ig:replied' };
 
 type Json = Record<string, any>;
 class Fail extends Error { status: number; constructor(msg: string, status = 400) { super(msg); this.status = status; } }
@@ -216,9 +221,76 @@ export async function publish(store: IgStore, auth: Auth, post: Post, opts: { wa
   const media = await graph('POST', `/${auth.userId}/media_publish`, { creation_id: container }, auth);
   let permalink: string | undefined;
   try { permalink = (await graph('GET', `/${media.id}`, { fields: 'permalink' }, auth)).permalink; } catch { /* posted anyway */ }
-  const done = { state: 'posted', at: new Date().toISOString(), mediaId: media.id, permalink };
+  const done: Json = { state: 'posted', at: new Date().toISOString(), mediaId: media.id, permalink };
+  await save(done);
+  // The account's own first comment, to start the thread (user, 2026-12-13). Never fails the post.
+  try { done.firstComment = (await graph('POST', `/${media.id}/comments`, { message: firstCommentFor(post) }, auth)).id; }
+  catch (e) { done.firstComment_error = (e as Error).message.slice(0, 200); }
   await save(done);
   return done;
+}
+
+// ---------- comments (user, 2026-12-13: reply to every comment, hints only, never the answer) ----------
+const FIRST_COMMENT: Record<string, string> = {
+  stop: 'Where would you stop it? Drop your guess 👇',
+  distance: 'Your guess in km 👇 Closest one gets a shout-out.',
+  who: 'Name the building 👇',
+  where: 'Your guess: city, country or building 👇',
+  ladder: 'How many clues did you need? Guess 👇',
+  pins: 'Which pin? Drop the number 👇',
+  mistake: 'Which pin is in the wrong place? 👇',
+  speed: 'How many out of five? 👇',
+};
+export const firstCommentFor = (p: Post) => FIRST_COMMENT[p.format ?? p.template ?? ''] ?? (p.kind === 'reel' ? 'Drop your guess 👇' : 'Where in the world is it? Your guess 👇');
+
+/** Comments by others on the posts of the last `days` days that the account hasn't answered yet. */
+export async function openComments(store: IgStore, now = new Date(), days = 10): Promise<Json[]> {
+  const auth = parse(await store.get(K.auth)) as Auth | null;
+  if (!auth) throw new Fail('no Instagram account connected');
+  const posted = await hall(store, K.posted);
+  const replied = await hall(store, K.replied);
+  const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+  const me = (u: unknown) => typeof u === 'string' && u.toLowerCase() === auth.username.toLowerCase();
+  const out: Json[] = [];
+  for (const [key, st] of Object.entries(posted)) {
+    if (st?.state !== 'posted' || !st.mediaId || key.slice(0, 10) < from) continue;
+    let data: Json[] = [];
+    try { data = (await graph('GET', `/${st.mediaId}/comments`, { fields: 'id,text,username,timestamp,replies{id,text,username,timestamp}', limit: '50' }, auth)).data ?? []; }
+    catch (e) { out.push({ key, error: (e as Error).message.slice(0, 200) }); continue; }
+    for (const c of data) {
+      const thread = [c, ...(c.replies?.data ?? [])].sort((a: Json, b: Json) => String(a.timestamp).localeCompare(String(b.timestamp)));
+      for (const m of thread) {
+        if (me(m.username) || replied[m.id]) continue;
+        // Already answered in the thread after it? Then it's handled.
+        if (thread.some((r: Json) => me(r.username) && String(r.timestamp) > String(m.timestamp))) continue;
+        out.push({
+          key, comment: m.id, replyTo: c.id, text: String(m.text ?? '').slice(0, 500), at: m.timestamp,
+          thread: thread.filter((r: Json) => r.id !== m.id).map((r: Json) => ({ mine: me(r.username), text: String(r.text ?? '').slice(0, 300) })),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Posts the replies (`message` null: pass over it) and remembers each comment as handled. */
+export async function sendReplies(store: IgStore, replies: Json[]): Promise<Json[]> {
+  const auth = parse(await store.get(K.auth)) as Auth | null;
+  if (!auth) throw new Fail('no Instagram account connected');
+  const out: Json[] = [];
+  for (const r of replies.slice(0, 50)) {
+    if (typeof r?.comment !== 'string' || !/^\d+$/.test(r.comment)) { out.push({ error: 'bad comment id' }); continue; }
+    const to = typeof r.replyTo === 'string' && /^\d+$/.test(r.replyTo) ? r.replyTo : r.comment;
+    if (r.message == null) { await store.hset(K.replied, { [r.comment]: JSON.stringify({ at: new Date().toISOString(), skipped: true }) }); out.push({ comment: r.comment, skipped: true }); continue; }
+    const message = String(r.message).trim().slice(0, 300);
+    if (!message) { out.push({ comment: r.comment, error: 'empty message' }); continue; }
+    try {
+      const j = await graph('POST', `/${to}/replies`, { message }, auth);
+      await store.hset(K.replied, { [r.comment]: JSON.stringify({ at: new Date().toISOString(), reply: j.id, message }) });
+      out.push({ comment: r.comment, reply: j.id });
+    } catch (e) { out.push({ comment: r.comment, error: (e as Error).message.slice(0, 200) }); }
+  }
+  return out;
 }
 
 // ---------- token ----------
@@ -346,16 +418,18 @@ export async function GET(request: Request): Promise<Response> {
     // ?fill=1 (one timed job a night): start the "Fill Instagram queue" Action, which writes the
     // coming days' posts (Claude, with a mechanical fallback) and renders them. GitHub's own
     // timer drops runs, so Vercel starts it.
+    const dispatch = (workflow: string) => fetch(`https://api.github.com/repos/${process.env.GITHUB_REPO ?? 'lancelotburwell/landmarked'}/actions/workflows/${workflow}/dispatches`, {
+      method: 'POST', body: JSON.stringify({ ref: process.env.GITHUB_BRANCH ?? 'main' }),
+      headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    });
     if (new URL(request.url).searchParams.get('fill')) {
-      const repo = process.env.GITHUB_REPO ?? 'lancelotburwell/landmarked';
-      const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/fill.yml/dispatches`, {
-        method: 'POST', body: JSON.stringify({ ref: process.env.GITHUB_BRANCH ?? 'main' }),
-        headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      });
+      const res = await dispatch('fill.yml');
       return Response.json({ fill: res.status === 204 ? 'started' : `GitHub answered ${res.status}: ${(await res.text()).slice(0, 200)}` }, { status: res.status === 204 ? 200 : 502, headers: noStore });
     }
+    // Every hourly job also starts "Reply to Instagram comments" (it stops at once when there are none).
+    const replies = await dispatch('comments.yml').then((r) => r.status === 204 ? 'started' : `GitHub answered ${r.status}`).catch((e) => `failed: ${(e as Error).message}`);
     try {
-      const r = await run(redis() as unknown as IgStore, await loadPosts());
+      const r = { ...(await run(redis() as unknown as IgStore, await loadPosts())), replies };
       return Response.json(r, { status: r.failed.length ? 500 : 200, headers: noStore });
     } catch (e) {
       return Response.json({ error: (e as Error).message }, { status: 500 });
@@ -385,7 +459,7 @@ export async function POST(request: Request): Promise<Response> {
   try { body = await request.json(); } catch { return Response.json({ error: 'bad json' }, { status: 400 }); }
   const cron = process.env.CRON_SECRET && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
   const owner = process.env.STATS_KEY && body?.key === process.env.STATS_KEY;
-  if (!owner && !(cron && (body?.action === 'run' || body?.action === 'insights'))) return Response.json({ error: 'wrong key' }, { status: 403 });
+  if (!owner && !(cron && ['run', 'insights', 'comments', 'reply'].includes(body?.action))) return Response.json({ error: 'wrong key' }, { status: 403 });
   const post = body.post ?? body.date; // older planner pages sent { date }
   try {
     const store = redis() as unknown as IgStore;
@@ -398,6 +472,11 @@ export async function POST(request: Request): Promise<Response> {
       }
       case 'insights':
         return Response.json({ ok: true, posts: await insights(store, await loadPosts()) }, { headers: noStore });
+      case 'comments':
+        return Response.json({ ok: true, comments: await openComments(store) }, { headers: noStore });
+      case 'reply':
+        if (!Array.isArray(body.replies)) throw new Fail('need replies: [{ comment, replyTo?, message | null }]');
+        return Response.json({ ok: true, results: await sendReplies(store, body.replies) }, { headers: noStore });
       case 'approve': {
         const k = needPost();
         if (body.approved === false) await store.hdel(K.approved, k);
