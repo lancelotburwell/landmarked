@@ -3,21 +3,33 @@
 The memory of the nightly loop (owner, 2026-12-13: "reintegrate any feedback… lean into what's working… and do little try-out things so we don't stay stagnant"). Claude reads this every night before planning posts, and updates it after reading the stats: results first, then what changes. Keep it short and current: merge old entries, delete what no longer matters. Dates are post dates.
 
 ## What works (proven)
-- Reels reach people, carousels hardly do: about 400 views per reel against 8 per carousel over 13 Nov–12 Dec, 98% of views from non-followers. The account lives on discovery, so every reel must work for a stranger.
-- **stop** (stop the globe on it) and **distance** (guess the km between two buildings) lead on views, likes and comments. Best: "One clue, one spinning globe. Can you stop the globe on it?" (11 Dec, 2,509 views) and "Guess the distance in km. Closest comment wins bragging rights." (9 Dec, most comments and likes).
-- Comments come as short guesses: a city, a country, a number. Questions that take a one-word answer get answered.
+- **Reach is all-or-nothing.** Reels either get pushed by Instagram (about 1,000–2,500 views) or stall at about 100–280. Nearly all views come from non-followers, so every reel must work for a stranger.
+- **Since 4 Dec, every stop and distance reel got pushed:** stop 1,595 (Lotte World Tower), 1,496 (Griffith Observatory), 2,522 (British Museum); distance 1,462, 981, 1,289. Before 4 Dec they stalled too (the account was new), so judge formats on posts from 4 Dec on.
+- **Watch time predicts the push:** pushed reels hold viewers 6–9.5 s on average; stalled ones 4–6 s. Stop reels hold best (9–9.5 s): the crosshair makes people watch to the moment it passes.
+- **Stop reels' proven on-screen text:** "Pause when the crosshair is on it" / "Comment where you stopped 👇", with a rich, place-heavy clue on a famous building. All five pushed stop reels used it.
+- **Distance:** famous pairs on different continents, "How far apart?" / "Closest guess in km wins 👇". Gets the most comments (numbers are easy to answer); 9 Dec got 4 comments and 8 likes.
+- Comments come as short guesses: a city, a country, a number.
 
-## What doesn't (yet)
-- pins, wordsearch and who trail (under 0.5 likes, no comments on average). Carousels stay at about one in eight posts because the owner likes them, not for reach.
+## What doesn't
+- **wordsearch: dead.** 1–4 views each, six times: Instagram doesn't show them at all. Never again.
+- **pins:** 125–277 views, no comments. Dropped.
+- **who:** mostly about 130–160 views, but Wartburg (13 Dec) got 1,392 views and 2 saves. Being retested, not dropped yet.
+- **Carousels:** about 6 views each. Kept at one every other day because the owner likes them, not for reach.
+- **The caption hook barely matters:** the same on-screen text did 185 and 2,522. The building, the clue and the format matter.
 
 ## Viewer feedback
-- "Thumb-press pause no longer a thing": pausing a reel is awkward, so stop reels should invite a guess without pausing ("Where would you stop it?").
-- "Bro's never heard of visual hierarchy" (11 Dec stop reel): the screen may be too busy. Worth testing a cleaner layout.
+- "Thumb-press pause no longer a thing": pausing is awkward. Being tested (stop-where-wording), but the pause wording is what got pushed so far.
+- "Bro's never heard of visual hierarchy" (11 Dec stop reel): the screen may be busy. Worth a cleaner-layout test once the current experiments are judged.
 
 ## Experiments
 Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (keep / drop / retry)`. Tag the posts with the same `"experiment"` in data/social.json.
-- first-comment (from 14 Dec): the account's own first comment and hint replies to every guess will lift comments per reel. Compare comments per reel before and after 14 Dec.
+- stop-where-wording (2026-12-14-0800, 2026-12-15-1200, 2026-12-16-1700): "Where would you stop it?" / "Comment the city you'd stop on" instead of the pause wording gets as many views and more comments. Compare with the other stop reels of the same days.
+- speed-test (2026-12-15-1700): five close-ups, 2 s each, holds viewers longer than 6 s.
+- ladder-test (2026-12-16-1200): three clues worth 3/2/1 points; long watch time, more comments.
+- mistake-test (2026-12-16-2000): "one pin is in the wrong city"; spotting games get comments.
+- who-retest (2026-12-18-1700): was Wartburg a fluke? If it stalls under 300 views again, drop "who".
+- first-comment (from 14 Dec): the account's own first comment and hint replies lift comments per reel. Compare comments per reel before and after 14 Dec.
 - follow-line (from 14 Dec): "Follow for tomorrow's puzzle 🌍" in the caption; watch follower growth (8 on 13 Dec).
 
 ## Open questions
-- Views, reach, saves and shares come through since 13 Dec (system-user token "poster"). First full read, averages per post: stop 1,202 views, distance 967, who 295, pins 162, where 148, carousel 6, wordsearch 2 (check why wordsearch reels barely reached anyone).
+- Saves and shares are near zero everywhere: nothing yet makes people keep or send a reel. A try-out idea: a reel built to be sent ("tag the friend who…", a duel between two people).
