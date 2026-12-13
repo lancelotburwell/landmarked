@@ -371,7 +371,11 @@ const REEL_METRICS = ['ig_reels_avg_watch_time', 'ig_reels_video_view_total_time
 async function metricsOf(mediaId: string, reel: boolean, cred: Cred): Promise<Json> {
   const want = reel ? [...METRICS, ...REEL_METRICS] : METRICS;
   const read = (j: Json) => Object.fromEntries((j.data ?? []).map((m: Json) => [m.name, m.values?.[0]?.value ?? m.total_value?.value ?? null]));
-  try { return read(await graph('GET', `/${mediaId}/insights`, { metric: want.join(',') }, cred)); } catch { /* one unsupported metric fails the lot: ask one by one */ }
+  try { return read(await graph('GET', `/${mediaId}/insights`, { metric: want.join(',') }, cred)); } catch (e) {
+    // No permission: every metric fails the same way, so don't ask one by one.
+    if (/code 10\b|permission/i.test((e as Error).message)) return Object.fromEntries(want.map((m) => [`${m}_error`, (e as Error).message.slice(0, 120)]));
+    /* one unsupported metric fails the lot: ask one by one */
+  }
   const out: Json = {};
   for (const m of want) { try { Object.assign(out, read(await graph('GET', `/${mediaId}/insights`, { metric: m }, cred))); } catch (e) { out[`${m}_error`] = (e as Error).message.slice(0, 120); } }
   return out;
@@ -384,8 +388,8 @@ export async function insights(store: IgStore, posts: Post[], now = new Date(), 
   const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
   const byKey = new Map(posts.map((p) => [p.key, p]));
   const out: Json[] = [];
-  for (const [key, st] of Object.entries(posted)) {
-    if (st?.state !== 'posted' || !st.mediaId || key.slice(0, 10) < from) continue;
+  const todo = Object.entries(posted).filter(([key, st]) => st?.state === 'posted' && st.mediaId && key.slice(0, 10) >= from);
+  const one = async ([key, st]: [string, Json]) => {
     const p = byKey.get(key);
     const reel = p?.kind === 'reel';
     const row: Json = { key, kind: p?.kind ?? null, id: p?.id ?? null, format: p?.format ?? p?.template ?? null, hook: p?.text?.split('\n')[0] ?? null, permalink: st.permalink ?? null, at: new Date().toISOString() };
@@ -408,7 +412,8 @@ export async function insights(store: IgStore, posts: Post[], now = new Date(), 
     } catch (e) { row.error = (e as Error).message.slice(0, 200); }
     out.push(row);
     await store.hset(K.stats, { [key]: JSON.stringify(row) });
-  }
+  };
+  for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map(one));
   return out.sort((a, b) => a.key.localeCompare(b.key));
 }
 
