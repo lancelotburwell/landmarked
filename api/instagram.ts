@@ -372,11 +372,6 @@ async function metricsOf(mediaId: string, reel: boolean, cred: Cred): Promise<Js
   const want = reel ? [...METRICS, ...REEL_METRICS] : METRICS;
   const read = (j: Json) => Object.fromEntries((j.data ?? []).map((m: Json) => [m.name, m.values?.[0]?.value ?? m.total_value?.value ?? null]));
   try { return read(await graph('GET', `/${mediaId}/insights`, { metric: want.join(',') }, cred)); } catch (e) {
-    // A Unified-login token may hold the insights permission for graph.instagram.com only: try there once.
-    if (/code 10\b/.test((e as Error).message) && (cred.host ?? 'instagram') === 'facebook') {
-      try { return { ...read(await graph('GET', `/${mediaId}/insights`, { metric: want.join(',') }, { ...cred, host: 'instagram' })), via: 'instagram' }; }
-      catch (e2) { (e as Error).message += ` · graph.instagram.com: ${(e2 as Error).message.slice(0, 100)}`; }
-    }
     // No permission: every metric fails the same way, so don't ask one by one.
     if (/code 10\b|permission/i.test((e as Error).message)) return Object.fromEntries(want.map((m) => [`${m}_error`, (e as Error).message.slice(0, 120)]));
     /* one unsupported metric fails the lot: ask one by one */
