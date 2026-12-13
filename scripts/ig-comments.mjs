@@ -64,7 +64,8 @@ if (cmd === 'km') {
   if (ok.length < replies.length) console.warn(`${replies.length - ok.length} reply(s) to unknown comments dropped`);
   if (!ok.length) process.exit(0);
   const { results } = await call({ action: 'reply', replies: ok });
-  for (const r of results) console.log(r.error ? `  ${r.comment}: ERROR ${r.error}` : r.skipped ? `  ${r.comment}: passed over` : `  ${r.comment}: replied`);
+  const said = new Map(ok.map((r) => [r.comment, r]));
+  for (const r of results) { const c = open.get(r.comment); console.log(r.error ? `  ${r.comment}: ERROR ${r.error}` : r.skipped ? `  ${c?.key}: passed over "${c?.text.slice(0, 80)}"` : `  ${c?.key}: "${c?.text.slice(0, 80)}" → "${said.get(r.comment)?.message}"`); }
   if (results.some((r) => r.error)) process.exit(1);
 } else {
   console.error('usage: node scripts/ig-comments.mjs fetch | send | km <lat,lon> <lat,lon>');
