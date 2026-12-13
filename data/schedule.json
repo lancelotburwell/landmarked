@@ -68,5 +68,6 @@
   {"date":"2027-01-06","ids":["mosque-cathedral-of-cordoba","topkap-palace","elbphilharmonie","lotte-world-tower","lalibela-st-george"],"clues":[1,1,1,1,1]},
   {"date":"2027-01-07","ids":["pantheon","jumeirah-burj-al-arab","jeronimos-monastery","bolshoi-theatre","jatiya-sangsad"],"clues":[1,1,1,1,1]},
   {"date":"2027-01-08","ids":["saint-catherine-monastery","willis-tower","atomium","kailasa-temple-ellora","selimiye-mosque"],"clues":[1,1,1,1,1]},
-  {"date":"2027-01-09","ids":["red-fort","ryugyong-hotel","basilica-of-san-vitale","transamerica-pyramid","stockholm-palace"],"clues":[1,1,1,1,1]}
+  {"date":"2027-01-09","ids":["red-fort","ryugyong-hotel","basilica-of-san-vitale","transamerica-pyramid","stockholm-palace"],"clues":[1,1,1,1,1]},
+  {"date":"2027-01-10","ids":["canterbury-cathedral","sultan-ahmed-mosque","prambanan-temple","imam-ali-mosque","habitat-67"],"clues":[0,0,0,0,1]}
 ]
