@@ -20,4 +20,4 @@ Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (ke
 - follow-line (from 14 Dec): "Follow for tomorrow's puzzle 🌍" in the caption; watch follower growth (8 on 13 Dec).
 
 ## Open questions
-- Views, reach, saves and shares are missing from the stats until the owner adds the insights permission to the Instagram token; until then judge by likes and comments.
+- Views, reach, saves and shares come through since 13 Dec (system-user token "poster"). First full read, averages per post: stop 1,202 views, distance 967, who 295, pins 162, where 148, carousel 6, wordsearch 2 (check why wordsearch reels barely reached anyone).
