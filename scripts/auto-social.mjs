@@ -1,6 +1,6 @@
 // Fallback filler for the Instagram queue, with no one at the keyboard (user, 2026-11-27: "the
 // same automation as i.smell.music"): for every day from tomorrow through today + 8 it adds
-// whichever of the four posts (all reels since 2026-12-14; CAROUSEL_SLOTS in lib/plan.mjs) is missing
+// whichever of the four posts (reels, and a carousel at 08:00 every other day: slotKind in lib/plan.mjs) is missing
 // from data/social.json. The "Fill Instagram queue" Action runs it every night (started by a
 // Vercel timed job, api/instagram.ts ?fill=1), commits, and starts the two render Actions;
 // api/instagram.ts then posts each one at its time. Posts written by hand are never touched.
@@ -17,7 +17,7 @@
 //   before the post's date, preferring ones that don't come back as a puzzle within 30 days
 //   and weren't reeled in the last REEL_GAP_DAYS.
 import { writeFileSync } from 'node:fs';
-import { root, read, readOr, addDays, dayNum, distanceKm, isReel, postKey, postTime, POST_SLOTS, CAROUSEL_SLOTS, REEL_GAP_DAYS, FROZEN_DAYS } from './lib/plan.mjs';
+import { root, read, readOr, addDays, dayNum, distanceKm, isReel, postKey, postTime, POST_SLOTS, slotKind, REEL_GAP_DAYS, FROZEN_DAYS } from './lib/plan.mjs';
 
 const DRY = process.argv.includes('--dry');
 // Reels only by default: carousels need eyes on the photo, which Claude in the Action has and this
@@ -287,8 +287,7 @@ for (let i = 1; i <= FROZEN_DAYS; i++) {
   for (const time of POST_SLOTS) {
     if (have.has(time)) continue;
     if (date === soon.date && time <= soon.hm) continue; // too close to render in time
-    if (CAROUSEL_SLOTS.includes(time)) {
-      if (!CAROUSELS) continue;
+    if (CAROUSELS && slotKind(date, time) === 'carousel') {
       // Carousel: a building of the day, varied rounds, with a photo, not featured in 30 days.
       const cands = day.ids.filter((id) => credits[id] && !taken.has(id) && !featured(id, date));
       const clueOf = (id) => { const b = byId.get(id); return b.clues[(day.clues?.[day.ids.indexOf(id)] ?? 0) % b.clues.length]; };

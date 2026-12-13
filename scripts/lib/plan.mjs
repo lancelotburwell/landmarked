@@ -41,9 +41,12 @@ export const REEL_FORMATS = ['ladder', 'pins', 'emoji', 'stop', 'speed', 'silhou
 export const postTime = (p) => p.time ?? '08:00';
 // Every day's Instagram posts, Zurich time. Since 2026-12-14 all four are reels (the stats of
 // 13 Nov–12 Dec: about 400 views per reel, 8 per carousel, 98% from non-followers); carousels
-// (2026-11-25 to 12-13) were at 08:00 and 17:00. CAROUSEL_SLOTS lists any slot kept for one.
+// (2026-11-25 to 12-13) were at 08:00 and 17:00. The owner likes them (2026-12-13), so one
+// stays every other day: the 08:00 post on even day numbers is a carousel, every other slot a reel.
 export const POST_SLOTS = ['08:00', '12:00', '17:00', '20:00'];
-export const CAROUSEL_SLOTS = [];
+export const CAROUSEL_TIME = '08:00';
+export const isCarouselDay = (date) => dayNum(date) % 2 === 0;
+export const slotKind = (date, time) => (time === CAROUSEL_TIME && isCarouselDay(date) ? 'carousel' : 'reel');
 // Reels: no building twice within this many days (was 60 with two reels a day).
 export const REEL_GAP_DAYS = 21;
 export const postKey = (p) => (!isReel(p) && postTime(p) === '08:00' ? p.date : `${p.date}-${postTime(p).replace(':', '')}`);
@@ -128,7 +131,7 @@ export function checkPlan({ pool, schedule, socialList = readOr('data/social.jso
     const posts = socialList.filter((s) => s.date === d);
     const have = new Set(posts.map(postTime));
     const missing = POST_SLOTS.filter((t) => !have.has(t));
-    if (missing.length) (urgent ? errors : warns).push(`${d}: no Instagram post at ${missing.join(', ')}`);
+    if (missing.length) (urgent ? errors : warns).push(`${d}: no Instagram post at ${missing.map((t) => (slotKind(d, t) === 'carousel' ? `${t} (carousel)` : t)).join(', ')}`);
     if (urgent) for (const s of posts) if (!rendered.has(postKey(s))) errors.push(`${postKey(s)}: the Instagram post isn't rendered yet`);
     for (const id of ids) if (day && !day.ids.includes(id)) errors.push(`${d}: an Instagram carousel shows ${id}, which is not in that day's puzzle`);
   }
