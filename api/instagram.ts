@@ -394,7 +394,15 @@ export async function insights(store: IgStore, posts: Post[], now = new Date(), 
       Object.assign(row, { likes: m.like_count ?? null, comments: m.comments_count ?? null, postedAt: m.timestamp ?? null });
       Object.assign(row, await metricsOf(st.mediaId, reel, auth));
       if (m.comments_count) {
-        try { row.commentText = ((await graph('GET', `/${st.mediaId}/comments`, { fields: 'text', limit: '25' }, auth)).data ?? []).map((c: Json) => String(c.text ?? '').slice(0, 200)); }
+        // Since 2026-12-13 the account comments and replies itself: count and quote only other people.
+        try {
+          const mine = (u: unknown) => typeof u === 'string' && u.toLowerCase() === auth.username.toLowerCase();
+          const all = ((await graph('GET', `/${st.mediaId}/comments`, { fields: 'text,username,replies{text,username}', limit: '50' }, auth)).data ?? [])
+            .flatMap((c: Json) => [c, ...(c.replies?.data ?? [])]).filter((c: Json) => !mine(c.username));
+          row.commentsTotal = row.comments;
+          row.comments = all.length;
+          row.commentText = all.slice(0, 25).map((c: Json) => String(c.text ?? '').slice(0, 200));
+        }
         catch (e) { row.commentText_error = (e as Error).message.slice(0, 120); }
       }
     } catch (e) { row.error = (e as Error).message.slice(0, 200); }
