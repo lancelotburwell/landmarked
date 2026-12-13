@@ -22,6 +22,10 @@ if (!process.argv.includes('--summary')) {
   const rows = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
   fs.writeFileSync(FILE, '[\n' + rows.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]\n');
   const errs = j.posts.filter((r) => r.error || Object.keys(r).some((k) => k.endsWith('_error')));
+  if (j.posts.some((r) => /permission/.test(r.views_error ?? ''))) {
+    const w = await fetch(URL_, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CRON_SECRET}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'whoami' }) }).then((r) => r.json()).catch((e) => ({ error: e.message }));
+    console.log('Views are refused. Connected token:', JSON.stringify(w));
+  }
   if (errs.length) console.log(`Note: ${errs.length} post(s) answered with errors, e.g. ${JSON.stringify(errs[0]).slice(0, 300)}`);
 }
 

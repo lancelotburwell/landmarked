@@ -472,7 +472,7 @@ export async function POST(request: Request): Promise<Response> {
   try { body = await request.json(); } catch { return Response.json({ error: 'bad json' }, { status: 400 }); }
   const cron = process.env.CRON_SECRET && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
   const owner = process.env.STATS_KEY && body?.key === process.env.STATS_KEY;
-  if (!owner && !(cron && ['run', 'insights', 'comments', 'reply'].includes(body?.action))) return Response.json({ error: 'wrong key' }, { status: 403 });
+  if (!owner && !(cron && ['run', 'insights', 'comments', 'reply', 'whoami'].includes(body?.action))) return Response.json({ error: 'wrong key' }, { status: 403 });
   const post = body.post ?? body.date; // older planner pages sent { date }
   try {
     const store = redis() as unknown as IgStore;
@@ -485,6 +485,12 @@ export async function POST(request: Request): Promise<Response> {
       }
       case 'insights':
         return Response.json({ ok: true, posts: await insights(store, await loadPosts()) }, { headers: noStore });
+      case 'whoami': { // which token is connected and what it may do (no secrets in the answer)
+        const auth = parse(await store.get(K.auth)) as Auth | null;
+        if (!auth) return Response.json({ ok: false, note: 'no Instagram account connected' }, { headers: noStore });
+        const perms = await graph('GET', '/me/permissions', {}, auth).then((j) => j.data ?? j).catch((e) => ({ error: (e as Error).message }));
+        return Response.json({ ok: true, host: auth.host ?? 'instagram', prefix: auth.token.slice(0, 4), username: auth.username, savedAt: auth.savedAt, permissions: perms }, { headers: noStore });
+      }
       case 'comments':
         return Response.json({ ok: true, comments: await openComments(store) }, { headers: noStore });
       case 'reply':
