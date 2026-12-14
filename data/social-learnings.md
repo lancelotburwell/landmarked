@@ -31,5 +31,8 @@ Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (ke
 - first-comment (from 14 Dec): the account's own first comment and hint replies lift comments per reel. Compare comments per reel before and after 14 Dec.
 - follow-line (from 14 Dec): "Follow for tomorrow's puzzle 🌍" in the caption; watch follower growth (8 on 13 Dec).
 
+## Log
+- 2026-12-14: no new numbers since 13 Dec (the 14 Dec experiment posts go out today). 22 Dec planned on the weighting: carousel 08:00, stop (Burj Khalifa) 12:00, distance 17:00 and 20:00 (stop has 14 slots and distance 9 for 15–22 Dec). No new experiment: five are already running, over the cap of three. Judge stop-where-wording, speed, ladder and mistake from 16–18 Dec.
+
 ## Open questions
 - Saves and shares are near zero everywhere: nothing yet makes people keep or send a reel. A try-out idea: a reel built to be sent ("tag the friend who…", a duel between two people).
