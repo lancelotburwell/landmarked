@@ -12,8 +12,8 @@ The memory of the nightly loop (owner, 2026-12-13: "reintegrate any feedback… 
 
 ## What doesn't
 - **wordsearch: dead.** 1–4 views each, six times: Instagram doesn't show them at all. Never again.
-- **pins:** 125–277 views, no comments. Dropped.
-- **who:** mostly about 130–160 views, but Wartburg (13 Dec) got 1,392 views and 2 saves. Being retested, not dropped yet.
+- **pins:** 125–277 views, no comments, then 13 Dec got pushed (1,433 views, 3 likes, still 0 comments). Stays dropped (owner's rule, and it gets no answers), but the push shows format isn't everything.
+- **who:** mostly about 120–160 views (Conwy 14 Dec: 120 after a few hours), but Wartburg (13 Dec) got 1,403 views, 6 likes, 1 comment ("C?"). Being retested, not dropped yet.
 - **Carousels:** about 6 views each. Kept at one every other day because the owner likes them, not for reach.
 - **The caption hook barely matters:** the same on-screen text did 185 and 2,522. The building, the clue and the format matter.
 
@@ -33,6 +33,8 @@ Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (ke
 
 ## Log
 - 2026-12-14: no new numbers since 13 Dec (the 14 Dec experiment posts go out today). 22 Dec planned on the weighting: carousel 08:00, stop (Burj Khalifa) 12:00, distance 17:00 and 20:00 (stop has 14 slots and distance 9 for 15–22 Dec). No new experiment: five are already running, over the cap of three. Judge stop-where-wording, speed, ladder and mistake from 16–18 Dec.
+
+- 2026-12-14 evening: queue already full through 22 Dec, nothing added or replaced. New: 13 Dec both who (1,403) and pins (1,433) got pushed, the first non-stop/distance pushes; watch whether the account now gets pushed regardless of format (the 08:00 and 17:00 slots, newly reels, tell us too). 14 Dec 12:00 stop (Barcelona Cathedral, pause wording) sat at 2 views and 3.0 s watch after 6 hours, a stall or a delay: recheck tomorrow before blaming the format. 14 Dec 08:00 stop-where-wording: 158 views, 9.0 s watch, too young to judge. Still five experiments running, so no new one.
 
 ## Open questions
 - Saves and shares are near zero everywhere: nothing yet makes people keep or send a reel. A try-out idea: a reel built to be sent ("tag the friend who…", a duel between two people).
