@@ -23,8 +23,8 @@ The memory of the nightly loop (owner, 2026-12-13: "reintegrate any feedback… 
 
 ## Experiments
 Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (keep / drop / retry)`. Tag the posts with the same `"experiment"` in data/social.json.
-- stop-where-wording (2026-12-14-0800, 2026-12-15-1200, 2026-12-16-1700): "Where would you stop it?" / "Comment the city you'd stop on" instead of the pause wording gets as many views and more comments. Compare with the other stop reels of the same days.
-- speed-test (2026-12-15-1700): five close-ups, 2 s each, holds viewers longer than 6 s.
+- stop-where-wording (2026-12-14-0800, 2026-12-15-1200, 2026-12-16-1700): "Where would you stop it?" / "Comment the city you'd stop on" instead of the pause wording gets as many views and more comments. So far: 14 Dec 158 views, 0 comments (stalled); 15 Dec 1,515 views, 6 likes, 1 comment ("Dubai, Burj al Arab"), on a par with pushed pause-wording stops. No verdict until 16 Dec is 2 days old.
+- speed-test (2026-12-15-1700): five close-ups, 2 s each, holds viewers longer than 6 s. → 146 views, 0 comments, 6.5 s watch: just over the bar on watch time, but stalled and silent. Trailing once; no more speed reels scheduled, so drop unless a retry with a fix is worth a slot.
 - ladder-test (2026-12-16-1200): three clues worth 3/2/1 points; long watch time, more comments.
 - mistake-test (2026-12-16-2000): "one pin is in the wrong city"; spotting games get comments.
 - who-retest (2026-12-18-1700): was Wartburg a fluke? If it stalls under 300 views again, drop "who".
@@ -38,5 +38,8 @@ Format: `- <experiment tag> (<post keys>): hypothesis → result → verdict (ke
 
 - 2026-12-15: 14 Dec, a day on: distance 20:00 832 views and 3 comments ("1636", "1900", "2000"), so distance keeps getting answers. The stop at 12:00 (Barcelona Cathedral, pause wording) is still at 2 views: a real stall, not a delay. Pushed or stalled seems to be decided at upload, not by the format. stop-where-wording (14 Dec 08:00) has 158 views and 0 comments; who (Conwy, 17:00) has 126, a second weak who after Wartburg. Filled 23 Dec: carousel Belém Tower (armillary sphere), stop Versailles 12:00, where Charminar 17:00 (untagged, a second data point for "where", which the weighting lets in among the other slots), distance Chrysler–Taipei 101 20:00. No new experiment (five running, over the cap). Trend check: quiz reels with "guess before the reveal" still lead; nothing to change.
 
+- 2026-12-15 night: queue already full through 23 Dec, nothing added or replaced (18–23 Dec already follow the weighting: 13 stop, 10 distance, one who-retest, one where). The 15 Dec 12:00 stop with the where-wording got pushed (1,515 views, 6 likes); the 15 Dec 17:00 speed reel stalled (146). The 15 Dec 20:00 distance is only hours old (177 views, 2 comments: "7452 km", "7000 Km"). Still over the experiment cap, so no new one.
+
 ## Open questions
+- **Pushes per day may be capped.** Since four reels a day began (14 Dec), only one or two a day got pushed: 14 Dec only 20:00 (1,316; 08:00 158, 12:00 2, 17:00 146), 15 Dec only 12:00 so far (17:00 146). The 08:00 and 17:00 reels (stop, who, speed) all stalled at about 150. Is it the slot, the format or a daily limit? Watch 16–18 Dec, whose 08:00 and 17:00 slots hold proven stop reels: if those stall too while 12:00/20:00 get pushed, tell the owner that four reels a day may split the reach (slot times are in code, not ours to change).
 - Saves and shares are near zero everywhere: nothing yet makes people keep or send a reel. A try-out idea: a reel built to be sent ("tag the friend who…", a duel between two people).
