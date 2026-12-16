@@ -71,5 +71,6 @@
   {"date":"2027-01-09","ids":["red-fort","ryugyong-hotel","basilica-of-san-vitale","transamerica-pyramid","stockholm-palace"],"clues":[1,1,1,1,1]},
   {"date":"2027-01-10","ids":["canterbury-cathedral","sultan-ahmed-mosque","prambanan-temple","imam-ali-mosque","habitat-67"],"clues":[0,0,0,0,1]},
   {"date":"2027-01-11","ids":["rock-and-roll-hall-of-fame","umayyad-mosque","notre-dame-d-amiens","paro-taktsang","zeitz-mocaa"],"clues":[0,0,0,0,1]},
-  {"date":"2027-01-12","ids":["schonbrunn-palace","royal-monastery-of-san-lorenzo-de-el-escorial","holyrood-palace","875-north-michigan-avenue","cardboard-cathedral"],"clues":[0,0,0,0,1]}
+  {"date":"2027-01-12","ids":["schonbrunn-palace","royal-monastery-of-san-lorenzo-de-el-escorial","holyrood-palace","875-north-michigan-avenue","cardboard-cathedral"],"clues":[0,0,0,0,1]},
+  {"date":"2027-01-13","ids":["burj-khalifa","taj-mahal","catherine-palace","chrysler-building","mauritshuis"],"clues":[0,0,0,0,0]}
 ]
