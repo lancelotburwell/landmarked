@@ -14,7 +14,9 @@
 //   lm:ig:approved   hash key → { at }        posts approved by hand
 //   lm:ig:auto       { on, since }             automatic mode: every post from `since` on goes out
 //   lm:ig:held       hash key → { at }        posts kept back (in either mode)
-//   lm:ig:posted     hash key → { state: publishing|posted|error, at, mediaId?, permalink?, container?, error?, tries? }
+//   lm:ig:posted     hash key → { state: publishing|posted|error, at, mediaId?, permalink?, container?, error?, tries?, attemptedAt?, force? }
+//                    attemptedAt: media_publish was called. From then on the post is never sent again by itself:
+//                    Instagram can answer an error and publish anyway (15 and 17 Dec 2026: three copies each).
 //   lm:ig:stats      hash key → { at, likes, comments, views, reach, saved, shares, ... }  how each post did
 //   lm:ig:lock:<key> short lock so two runs never post the same thing twice
 //   lm:ig:replied    hash comment id → { at, reply?, skipped? }  comments already answered (or passed over)
@@ -172,18 +174,34 @@ async function createReel(auth: Auth, post: Post): Promise<string> {
   return c.id as string;
 }
 
+/** The copies of a post on the profile since `since`, oldest first, matched by caption. Throws if Instagram can't say. */
+const sameText = (a: unknown, b: unknown) => { const t = (x: unknown) => String(x ?? '').normalize('NFC').replace(/\s+/g, ' ').trim(); return !!t(a) && t(a) === t(b); };
+const recentMedia = async (auth: Auth): Promise<Json[]> => (await graph('GET', `/${auth.userId}/media`, { fields: 'id,caption,permalink,timestamp,media_type', limit: '50' }, auth)).data ?? [];
+const copiesOf = (media: Json[], post: Post, since: string): Json[] => media
+  .filter((m) => sameText(m.caption, post.text) && Date.parse(m.timestamp) >= Date.parse(since) - 600_000)
+  .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+const asPosted = (m: Json): Json => ({ state: 'posted', at: new Date(m.timestamp).toISOString(), mediaId: m.id, permalink: m.permalink, recovered: true });
+
 /**
  * Publishes one post, or carries on with one a previous run started. A reel Instagram is
  * still processing comes back as { state: 'processing' } and the next run publishes it.
  * With dryRun, it stops before publishing (to check a reel uploads and processes).
+ * Once media_publish has been called, later runs only look for the post on the profile; they never
+ * send it again unless the owner asks (`force`: Post now or Retry), and then only if it isn't there.
  */
-export async function publish(store: IgStore, auth: Auth, post: Post, opts: { wait?: number; dryRun?: boolean } = {}): Promise<Json> {
+export async function publish(store: IgStore, auth: Auth, post: Post, opts: { wait?: number; dryRun?: boolean; force?: boolean } = {}): Promise<Json> {
   const reel = post.kind === 'reel';
   if (!post.text || (reel ? !post.video : !post.images.length)) throw new Fail(`the ${post.key} post isn't rendered yet (no caption or ${reel ? 'video' : 'images'})`);
   if (post.images.length > 10) throw new Fail('a carousel takes at most 10 images');
   const prev = parse(await store.hgetall(K.posted).then((h) => h?.[post.key]));
   if (prev?.state === 'posted') return prev;
   const save = (v: Json) => store.hset(K.posted, { [post.key]: JSON.stringify(v) });
+
+  if (prev?.attemptedAt) {
+    const live = copiesOf(await recentMedia(auth), post, prev.attemptedAt)[0];
+    if (live) { const done = asPosted(live); await save(done); return done; }
+    if (!opts.force && !prev.force) throw new Fail(`Instagram answered an error when this was published and it isn't on the profile. Not sent again, to avoid duplicates: check Instagram, then use Post now. (${prev.publishError ?? 'no answer'})`, 502);
+  }
 
   let container: string | undefined = prev?.state === 'publishing' ? prev.container : undefined;
   if (container) {
@@ -218,7 +236,22 @@ export async function publish(store: IgStore, auth: Auth, post: Post, opts: { wa
     }
   }
   if (opts.dryRun) return { state: 'ready', container };
-  const media = await graph('POST', `/${auth.userId}/media_publish`, { creation_id: container }, auth);
+  const attemptedAt = new Date().toISOString();
+  const attempt: Json = { state: 'publishing', at: attemptedAt, attemptedAt, container, tries: prev?.tries ?? 0 };
+  await save(attempt); // before the call, so a crash or timeout can't lead to a second copy
+  let media: Json;
+  try { media = await graph('POST', `/${auth.userId}/media_publish`, { creation_id: container }, auth); } catch (e) {
+    const msg = (e as Error).message;
+    // "Not ready yet" is the one refusal that surely published nothing: the next run may try again.
+    if (/2207027/.test(msg)) { await save({ ...attempt, attemptedAt: undefined }); throw e; }
+    await save({ ...attempt, publishError: msg });
+    for (let i = 0; i < 4; i++) {
+      await sleep(opts.wait ?? 5000);
+      const live = copiesOf(await recentMedia(auth).catch(() => []), post, attemptedAt)[0];
+      if (live) { const done = asPosted(live); await save(done); return done; }
+    }
+    throw e;
+  }
   let permalink: string | undefined;
   try { permalink = (await graph('GET', `/${media.id}`, { fields: 'permalink' }, auth)).permalink; } catch { /* posted anyway */ }
   const done: Json = { state: 'posted', at: new Date().toISOString(), mediaId: media.id, permalink };
@@ -228,6 +261,23 @@ export async function publish(store: IgStore, auth: Auth, post: Post, opts: { wa
   catch (e) { done.firstComment_error = (e as Error).message.slice(0, 200); }
   await save(done);
   return done;
+}
+
+/** Compares the last days' posts with the profile: marks the ones that did go out as posted, lists duplicates. */
+export async function reconcile(store: IgStore, posts: Post[], now = new Date(), days = 10): Promise<Json> {
+  const auth = parse(await store.get(K.auth)) as Auth | null;
+  if (!auth) throw new Fail('no Instagram account connected');
+  const media = await recentMedia(auth), posted = await hall(store, K.posted);
+  const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10), today = zurichNow(now).date;
+  const out = { fixed: [] as string[], missing: [] as Json[], duplicates: [] as Json[] };
+  for (const p of posts.filter((x) => x.date >= from && x.date <= today && x.text)) {
+    const live = copiesOf(media, p, new Date(Date.parse(p.date) - 2 * 86_400_000).toISOString());
+    const st = posted[p.key];
+    if (live.length > 1) out.duplicates.push({ post: p.key, copies: live.map((m) => ({ permalink: m.permalink, at: m.timestamp })) });
+    if (live.length && st?.state !== 'posted') { await store.hset(K.posted, { [p.key]: JSON.stringify(asPosted(live[0])) }); out.fixed.push(p.key); }
+    if (!live.length && st && st.state !== 'posted') out.missing.push({ post: p.key, error: st.error ?? null, tries: st.tries ?? 0 });
+  }
+  return out;
 }
 
 // ---------- comments (user, 2026-12-13: reply to every comment, hints only, never the answer) ----------
@@ -472,7 +522,7 @@ export async function POST(request: Request): Promise<Response> {
   try { body = await request.json(); } catch { return Response.json({ error: 'bad json' }, { status: 400 }); }
   const cron = process.env.CRON_SECRET && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
   const owner = process.env.STATS_KEY && body?.key === process.env.STATS_KEY;
-  if (!owner && !(cron && ['run', 'insights', 'comments', 'reply', 'whoami'].includes(body?.action))) return Response.json({ error: 'wrong key' }, { status: 403 });
+  if (!owner && !(cron && ['run', 'insights', 'comments', 'reply', 'whoami', 'reconcile'].includes(body?.action))) return Response.json({ error: 'wrong key' }, { status: 403 });
   const post = body.post ?? body.date; // older planner pages sent { date }
   try {
     const store = redis() as unknown as IgStore;
@@ -485,6 +535,8 @@ export async function POST(request: Request): Promise<Response> {
       }
       case 'insights':
         return Response.json({ ok: true, posts: await insights(store, await loadPosts()) }, { headers: noStore });
+      case 'reconcile':
+        return Response.json({ ok: true, ...(await reconcile(store, await loadPosts())) }, { headers: noStore });
       case 'whoami': { // which token is connected and what it may do (no secrets in the answer)
         const auth = parse(await store.get(K.auth)) as Auth | null;
         if (!auth) return Response.json({ ok: false, note: 'no Instagram account connected' }, { headers: noStore });
@@ -512,7 +564,7 @@ export async function POST(request: Request): Promise<Response> {
         if (!lock) throw new Fail('this post is being published right now', 409);
         try {
           if (body.action === 'publish') await store.hset(K.approved, { [p.key]: JSON.stringify({ at: new Date().toISOString(), now: true }) });
-          return Response.json({ ok: true, ...(await publish(store, auth, p, { dryRun: body.action === 'check' })) }, { headers: noStore });
+          return Response.json({ ok: true, ...(await publish(store, auth, p, { dryRun: body.action === 'check', force: body.action === 'publish' })) }, { headers: noStore });
         } finally { await store.del(K.lock + p.key); }
       }
       case 'auto': { // automatic posting on/off; it starts with tomorrow's posts (today's may have gone out elsewhere)
@@ -531,7 +583,7 @@ export async function POST(request: Request): Promise<Response> {
         const k = needPost();
         const cur = parse((await store.hgetall(K.posted))?.[k]);
         if (cur?.state === 'posted') throw new Fail('already posted');
-        if (cur?.state === 'publishing') await store.hset(K.posted, { [k]: JSON.stringify({ ...cur, tries: 0, error: undefined }) });
+        if (cur?.state === 'publishing') await store.hset(K.posted, { [k]: JSON.stringify({ ...cur, tries: 0, error: undefined, force: true }) });
         else await store.hdel(K.posted, k);
         return Response.json({ ok: true }, { headers: noStore });
       }

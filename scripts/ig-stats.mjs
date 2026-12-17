@@ -15,6 +15,10 @@ const byKey = new Map(old.map((r) => [r.key, r]));
 
 if (!process.argv.includes('--summary')) {
   if (!process.env.CRON_SECRET) { console.error('CRON_SECRET is not set'); process.exit(1); }
+  // First match the profile with what we think went out (Instagram can publish and still answer an error).
+  const rec = await fetch(URL_, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CRON_SECRET}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reconcile' }) }).then((r) => r.json()).catch((e) => ({ error: e.message }));
+  console.log('Profile check:', JSON.stringify(rec));
+  if (rec.duplicates?.length) console.log(`::warning::Duplicate Instagram posts: ${rec.duplicates.map((d) => `${d.post} ×${d.copies.length}`).join(', ')}`);
   const res = await fetch(URL_, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CRON_SECRET}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'insights' }) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { console.error(`insights failed (${res.status}): ${j.error ?? ''}`); process.exit(1); }
