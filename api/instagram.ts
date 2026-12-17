@@ -270,12 +270,15 @@ export async function reconcile(store: IgStore, posts: Post[], now = new Date(),
   const media = await recentMedia(auth), posted = await hall(store, K.posted);
   const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10), today = zurichNow(now).date;
   const out = { fixed: [] as string[], missing: [] as Json[], duplicates: [] as Json[] };
+  // Two posts may share a caption: a copy recorded for another post isn't this one's.
+  const owner = new Map(Object.entries(posted).filter(([, st]) => st?.mediaId).map(([key, st]) => [st.mediaId, key]));
   for (const p of posts.filter((x) => x.date >= from && x.date <= today && x.text)) {
-    const live = copiesOf(media, p, new Date(Date.parse(p.date) - 2 * 86_400_000).toISOString());
     const st = posted[p.key];
+    if (!st) continue; // never attempted
+    const live = copiesOf(media, p, new Date(Date.parse(p.date) - 2 * 86_400_000).toISOString()).filter((m) => (owner.get(m.id) ?? p.key) === p.key);
     if (live.length > 1) out.duplicates.push({ post: p.key, copies: live.map((m) => ({ permalink: m.permalink, at: m.timestamp })) });
-    if (live.length && st?.state !== 'posted') { await store.hset(K.posted, { [p.key]: JSON.stringify(asPosted(live[0])) }); out.fixed.push(p.key); }
-    if (!live.length && st && st.state !== 'posted') out.missing.push({ post: p.key, error: st.error ?? null, tries: st.tries ?? 0 });
+    if (live.length && st?.state !== 'posted') { await store.hset(K.posted, { [p.key]: JSON.stringify(asPosted(live[0])) }); owner.set(live[0].id, p.key); out.fixed.push(p.key); }
+    if (!live.length && st.state !== 'posted') out.missing.push({ post: p.key, error: st.error ?? null, tries: st.tries ?? 0 });
   }
   return out;
 }
