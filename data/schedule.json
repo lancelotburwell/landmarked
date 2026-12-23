@@ -78,5 +78,6 @@
   {"date":"2027-01-16","ids":["mosque-cathedral-of-cordoba","al-masjid-al-haram","stirling-castle","catherine-palace","santa-maria-della-salute"],"clues":[1,1,1,1,0]},
   {"date":"2027-01-17","ids":["metropolitan-museum-of-art","tokyo-tower","holyrood-palace","potala-palace","melk-abbey"],"clues":[1,1,0,0,0]},
   {"date":"2027-01-18","ids":["leaning-tower-pisa","one-world-trade-center","cctv-hq","oslo-opera-house","heydar-aliyev-center"],"clues":[1,1,0,0,1]},
-  {"date":"2027-01-19","ids":["big-ben","united-states-capitol","brasilia-cathedral","sheikh-zayed-mosque","hassan-ii-mosque"],"clues":[1,1,0,0,1]}
+  {"date":"2027-01-19","ids":["big-ben","united-states-capitol","brasilia-cathedral","sheikh-zayed-mosque","hassan-ii-mosque"],"clues":[1,1,0,0,1]},
+  {"date":"2027-01-20","ids":["sagrada-familia","shanghai-tower","angkor-wat","lotus-temple","turning-torso"],"clues":[1,1,0,0,1]}
 ]
