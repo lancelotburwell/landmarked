@@ -83,5 +83,6 @@
   {"date":"2027-01-21","ids":["red-fort","ryugyong-hotel","mariinskyi-palace","monte-carlo-casino","zurich-hauptbahnhof"],"clues":[1,1,0,0,0]},
   {"date":"2027-01-22","ids":["rock-and-roll-hall-of-fame","umayyad-mosque","beaumaris-castle","bratislava-castle","antwerp-central-railway-station"],"clues":[1,1,0,0,0]},
   {"date":"2027-01-23","ids":["taj-mahal","burj-khalifa","mole-antonelliana","wurzburg-residence","melk-abbey"],"clues":[1,1,0,0,0]},
-  {"date":"2027-01-24","ids":["royal-monastery-of-san-lorenzo-de-el-escorial","marina-bay-sands","hohensalzburg-fortress","amalienborg","nesvizh-castle"],"clues":[0,0,0,0,0]}
+  {"date":"2027-01-24","ids":["royal-monastery-of-san-lorenzo-de-el-escorial","marina-bay-sands","hohensalzburg-fortress","amalienborg","nesvizh-castle"],"clues":[0,0,0,0,0]},
+  {"date":"2027-01-25","ids":["topkap-palace","st-basils","karlstejn-castle","alhambra","scottish-national-gallery"],"clues":[1,0,0,2,0]}
 ]
