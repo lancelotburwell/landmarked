@@ -85,5 +85,6 @@
   {"date":"2027-01-23","ids":["taj-mahal","burj-khalifa","mole-antonelliana","wurzburg-residence","melk-abbey"],"clues":[1,1,0,0,0]},
   {"date":"2027-01-24","ids":["royal-monastery-of-san-lorenzo-de-el-escorial","marina-bay-sands","hohensalzburg-fortress","amalienborg","nesvizh-castle"],"clues":[0,0,0,0,0]},
   {"date":"2027-01-25","ids":["topkap-palace","st-basils","karlstejn-castle","alhambra","scottish-national-gallery"],"clues":[1,0,0,2,0]},
-  {"date":"2027-01-26","ids":["sultan-ahmed-mosque","petronas-towers","art-institute-of-chicago","dolby-theatre","basilica-of-superga"],"clues":[0,0,1,1,0]}
+  {"date":"2027-01-26","ids":["sultan-ahmed-mosque","petronas-towers","art-institute-of-chicago","dolby-theatre","basilica-of-superga"],"clues":[0,0,1,1,0]},
+  {"date":"2027-01-27","ids":["hagia-sophia","cn-tower","guggenheim-bilbao","landmark-81","christiansborg-palace"],"clues":[0,0,1,1,0]}
 ]
